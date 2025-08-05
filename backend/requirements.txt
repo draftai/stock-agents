@@ -1,0 +1,39 @@
+# LLM and AI Frameworks
+langchain-openai
+langchain-experimental
+langchain_anthropic
+langgraph
+openai
+
+# Data and Finance
+pandas
+pandas_ta
+yfinance
+akshare
+tushare
+finnhub-python
+futu-api
+stockstats
+praw
+feedparser
+eodhd
+backtrader
+
+# Web Framework
+flask
+
+# Utilities
+typing-extensions
+setuptools
+requests
+tqdm
+pytz
+redis
+rich
+questionary
+parsel
+chromadb
+grpcio
+bcrypt
+numpy==1.23.5
+

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Investment Mirror</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 960px;
+            margin: auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1, h2 {
+            color: #2c3e50;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .summary-cards {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 30px;
+        }
+        .card {
+            background: #ecf0f1;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            width: 30%;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .card h3 {
+            margin: 0 0 10px 0;
+            color: #34495e;
+            font-size: 1em;
+        }
+        .card p {
+            margin: 0;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2980b9;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+        th {
+            background-color: #34495e;
+            color: white;
+        }
+        tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+        tr:hover {
+            background-color: #e8ecf1;
+        }
+        .pnl-positive {
+            color: #27ae60;
+            font-weight: bold;
+        }
+        .pnl-negative {
+            color: #c0392b;
+            font-weight: bold;
+        }
+        .ai-button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: background-color 0.3s;
+        }
+        .ai-button:hover {
+            background-color: #2980b9;
+        }
+        /* Modal styles */
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 1; 
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.5);
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 60%;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            animation: fadeIn 0.3s;
+        }
+        @keyframes fadeIn {
+            from {opacity: 0;}
+            to {opacity: 1;}
+        }
+        .close-button {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .close-button:hover,
+        .close-button:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        #modal-body ul {
+            list-style-type: none;
+            padding-left: 0;
+        }
+        #modal-body li {
+            background: #ecf0f1;
+            margin-bottom: 10px;
+            padding: 10px;
+            border-left: 4px solid #3498db;
+        }
+        .loading, .error {
+            font-style: italic;
+            color: #7f8c8d;
+        }
+        .error {
+            color: #c0392b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>AI Investment Mirror</h1>
+
+        {% if no_data %}
+        <div class="card" style="width: 90%; margin: auto; text-align: center;">
+            <h3>No Trading Data Found</h3>
+            <p style="font-size: 1em; font-weight: normal;">Could not find trading data.<br>Please run the data synchronization task first.</p>
+        </div>
+        {% else %}
+        <h2>Performance Overview</h2>
+        <div class="summary-cards">
+            <div class="card">
+                <h3>Total P/L</h3>
+                <p class="{{ 'pnl-positive' if summary.total_pnl > 0 else 'pnl-negative' }}">{{ summary.cumulative_return }}</p>
+            </div>
+            <div class="card">
+                <h3>Win Rate</h3>
+                <p>{{ summary.win_rate }}</p>
+            </div>
+            <div class="card">
+                <h3>Profit/Loss Ratio</h3>
+                <p>{{ summary.profit_loss_ratio }}</p>
+            </div>
+        </div>
+
+        <h2>Completed Trades</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Stock</th>
+                    <th>P/L ($)</th>
+                    <th>P/L (%)</th>
+                    <th>Holding Days</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for trade in trades %}
+                <tr data-trade='{{ trade | tojson | safe }}'>
+                    <td>{{ trade.description }}</td>
+                    <td class="{{ 'pnl-positive' if trade.pnl > 0 else 'pnl-negative' }}">
+                        {{ "%.2f"|format(trade.pnl) }}
+                    </td>
+                    <td class="{{ 'pnl-positive' if trade.pnl > 0 else 'pnl-negative' }}">
+                        {{ trade.pnl_percent }}
+                    </td>
+                    <td>{{ trade.holding_days }}</td>
+                    <td><button class="ai-button" onclick="analyzeTrade(this)">AI Review</button></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+    </div>
+
+    <!-- Modal for displaying AI analysis -->
+    <div id="ai-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <span class="close-button" onclick="closeModal()">&times;</span>
+            <h2>AI-Powered Trade Review</h2>
+            <div id="modal-body">
+                <p>Loading analysis...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const modal = document.getElementById('ai-modal');
+        const modalBody = document.getElementById('modal-body');
+
+        function closeModal() {
+            modal.style.display = 'none';
+        }
+
+        window.onclick = function(event) {
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+
+        async function analyzeTrade(button) {
+            const row = button.closest('tr');
+            const tradeData = JSON.parse(row.dataset.trade);
+            
+            modal.style.display = 'block';
+            modalBody.innerHTML = '<p class="loading">🧠 AI is analyzing the trade, please wait...</p>';
+
+            try {
+                const response = await fetch('/api/analyze_trade', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(tradeData),
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Server responded with status: ${response.status}`);
+                }
+
+                const report = await response.json();
+                
+                if (report.error || !report.success) {
+                    throw new Error(report.error || 'AI analysis failed to produce a valid report.');
+                }
+
+                let reportHtml = `<h3>${report.ai_report.one_sentence_summary}</h3>`;
+                
+                if (report.ai_report.detailed_analysis && Array.isArray(report.ai_report.detailed_analysis)) {
+                    reportHtml += '<ul>';
+                    report.ai_report.detailed_analysis.forEach(item => {
+                        reportHtml += `<li>${item}</li>`;
+                    });
+                    reportHtml += '</ul>';
+                } else {
+                    reportHtml += '<p>Detailed analysis is not available.</p>';
+                }
+                
+                modalBody.innerHTML = reportHtml;
+
+            } catch (error) {
+                modalBody.innerHTML = `<p class="error"><strong>Error:</strong> ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+agno
+groq
+duckduckgo-search
+yfinance
